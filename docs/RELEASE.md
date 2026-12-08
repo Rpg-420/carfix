@@ -76,7 +76,7 @@ The certificate should be your release key, not `CN=Android Debug`.
 
 ## 4. Publish
 
-1. Commit and tag: `git tag -a v1.0.0 -m "Khodroyar v1.0.0"`
+1. Commit and tag: `git tag -a v1.1.0 -m "Khodroyar v1.1.0"`
 2. Push: `git push origin main --follow-tags`
 3. Create a GitHub Release for the tag.
 4. Attach the APK (direct install) and AAB (Play Console).

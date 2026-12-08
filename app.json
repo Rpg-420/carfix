@@ -3,17 +3,20 @@
     "name": "خودرویار",
     "slug": "khodroyar",
     "scheme": "khodroyar",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "ir.khodroyar.app"
+      "bundleIdentifier": "ir.khodroyar.app",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "برای پنل تعمیرگاه و اتصال به ELM327 روی شبکهٔ محلی"
+      }
     },
     "android": {
       "package": "ir.khodroyar.app",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#0F0F11",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -22,7 +25,10 @@
       },
       "permissions": [
         "POST_NOTIFICATIONS",
-        "RECEIVE_BOOT_COMPLETED"
+        "RECEIVE_BOOT_COMPLETED",
+        "ACCESS_NETWORK_STATE",
+        "ACCESS_WIFI_STATE",
+        "CHANGE_WIFI_STATE"
       ],
       "predictiveBackGestureEnabled": false
     },
@@ -33,6 +39,12 @@
       "./plugins/withAndroidCmakeFix",
       "./plugins/withAndroidReleaseSigning",
       "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "برای پیوست عکس فاکتور به سوابق سرویس"
+        }
+      ],
       [
         "expo-font",
         {
@@ -58,7 +70,8 @@
           "color": "#F4A62A",
           "defaultChannel": "service-reminders"
         }
-      ]
+      ],
+      "expo-secure-store"
     ]
   }
 }

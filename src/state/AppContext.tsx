@@ -3,8 +3,10 @@ import { Alert } from 'react-native';
 import { DEFAULT_SETTINGS, EMPTY_DATA, type AppData, type ServicePlan, type ServiceRecord, type Vehicle } from '../types';
 import { loadData, saveData } from '../lib/storage';
 import { completeServicePlan, type CompleteServiceInput } from '../lib/service';
+import { applyRecordAdd, applyRecordDelete, applyRecordUpdate } from '../lib/records';
 import { createSampleData } from '../lib/sample';
 import { ensureNotificationPermission, notifyMileageThresholds, syncScheduledNotifications } from '../lib/notifications';
+import { getWebdavPassword, uploadBackupToWebdav } from '../lib/webdav';
 import { todayISO } from '../lib/jalali';
 
 export type ModalState =
@@ -35,6 +37,7 @@ type AppContextValue = {
   completePlan: (planId: string, input: Omit<CompleteServiceInput, 'recordId'>) => void;
   addRecord: (record: Omit<ServiceRecord, 'id' | 'createdAt'>) => void;
   deleteRecord: (id: string) => void;
+  updateRecord: (id: string, patch: Partial<Omit<ServiceRecord, 'id' | 'createdAt'>>) => void;
   updateMileage: (vehicleId: string, mileage: number) => void;
   updateSettings: (patch: Partial<AppData['settings']>) => Promise<void>;
   replaceData: (data: AppData) => void;
@@ -72,6 +75,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const timer = setTimeout(() => {
       void syncScheduledNotifications(data).catch(() => undefined);
     }, 500);
+    return () => clearTimeout(timer);
+  }, [data, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated || !data.settings.webdavAutoSync || !data.settings.webdavUrl || !data.settings.webdavUsername) return;
+    const timer = setTimeout(() => {
+      void (async () => {
+        const password = await getWebdavPassword();
+        if (!password) return;
+        await uploadBackupToWebdav({
+          url: data.settings.webdavUrl!,
+          username: data.settings.webdavUsername!,
+          password,
+        }, data);
+      })().catch(() => undefined);
+    }, 5000);
     return () => clearTimeout(timer);
   }, [data, hydrated]);
 
@@ -156,17 +175,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const addRecord = useCallback((input: Omit<ServiceRecord, 'id' | 'createdAt'>) => {
     const record: ServiceRecord = { ...input, id: makeId(), createdAt: todayISO() };
-    setData((current) => ({
-      ...current,
-      records: [record, ...current.records],
-      vehicles: current.vehicles.map((vehicle) => vehicle.id === input.vehicleId
-        ? { ...vehicle, mileage: Math.max(vehicle.mileage, input.mileage), mileageUpdatedAt: input.date }
-        : vehicle),
-    }));
+    setData((current) => applyRecordAdd(current, record));
+  }, []);
+
+  const updateRecord = useCallback((id: string, patch: Partial<Omit<ServiceRecord, 'id' | 'createdAt'>>) => {
+    setData((current) => applyRecordUpdate(current, id, patch));
   }, []);
 
   const deleteRecord = useCallback((id: string) => {
-    setData((current) => ({ ...current, records: current.records.filter((record) => record.id !== id) }));
+    setData((current) => applyRecordDelete(current, id));
   }, []);
 
   const updateMileage = useCallback((vehicleId: string, mileage: number) => {
@@ -223,6 +240,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     completePlan,
     addRecord,
     deleteRecord,
+    updateRecord,
     updateMileage,
     updateSettings,
     replaceData,

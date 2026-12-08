@@ -119,7 +119,11 @@ export function createSampleData(): AppData {
 
   return {
     vehicles: [vehicle],
-    plans,
+    plans: plans.map((plan) => ({
+      ...plan,
+      baselineLastServiceDate: plan.lastServiceDate,
+      baselineLastServiceMileage: plan.lastServiceMileage,
+    })),
     records,
     settings: { ...DEFAULT_SETTINGS },
   };

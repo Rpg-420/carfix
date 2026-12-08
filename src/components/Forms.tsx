@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AppText, Badge, Button, Field, Icon, Input, Row } from './ui';
 import { ModalSheet } from './ModalSheet';
 import { JalaliDateField } from './JalaliDatePicker';
@@ -8,6 +8,7 @@ import { colors, radius, spacing } from '../theme';
 import { fa, faNumber, parseLocalizedNumber } from '../lib/persian';
 import { todayISO } from '../lib/jalali';
 import { SERVICE_PRESETS } from '../lib/service';
+import { pickInvoiceImages } from '../lib/attachments';
 
 function Choice({ label, selected, onPress, icon }: { label: string; selected?: boolean; onPress: () => void; icon?: React.ComponentProps<typeof Icon>['name'] }) {
   return (
@@ -182,6 +183,8 @@ export function PlanForm() {
       intervalMonths: months > 0 ? months : undefined,
       lastServiceDate: months > 0 ? lastServiceDate : undefined,
       lastServiceMileage: km > 0 ? mileage : undefined,
+      baselineLastServiceDate: months > 0 ? lastServiceDate : undefined,
+      baselineLastServiceMileage: km > 0 ? mileage : undefined,
       reminderDaysBefore: Math.max(0, Math.round(parseLocalizedNumber(reminderDays))),
       reminderKmBefore: Math.max(0, Math.round(parseLocalizedNumber(reminderKm))),
       notes: notes.trim() || undefined,
@@ -266,9 +269,10 @@ export function PlanForm() {
 }
 
 export function RecordForm() {
-  const { modal, data, selectedVehicle, closeModal, completePlan, addRecord } = useApp();
+  const { modal, data, selectedVehicle, closeModal, completePlan, addRecord, updateRecord } = useApp();
   const visible = modal?.type === 'record';
   const initialPlan = visible && modal.planId ? data.plans.find((item) => item.id === modal.planId) : undefined;
+  const editingRecord = visible && modal.recordId ? data.records.find((item) => item.id === modal.recordId) : undefined;
   const [planId, setPlanId] = useState<string | undefined>();
   const [vehicleId, setVehicleId] = useState('');
   const [title, setTitle] = useState('');
@@ -276,6 +280,8 @@ export function RecordForm() {
   const [mileage, setMileage] = useState('');
   const [cost, setCost] = useState('');
   const [notes, setNotes] = useState('');
+  const [attachments, setAttachments] = useState<string[]>([]);
+  const [shopName, setShopName] = useState('');
 
   const vehicle = data.vehicles.find((item) => item.id === vehicleId);
   const vehiclePlans = useMemo(() => data.plans.filter((item) => item.vehicleId === vehicleId), [data.plans, vehicleId]);
@@ -283,6 +289,18 @@ export function RecordForm() {
 
   useEffect(() => {
     if (!visible) return;
+    if (editingRecord) {
+      setVehicleId(editingRecord.vehicleId);
+      setPlanId(editingRecord.planId);
+      setTitle(editingRecord.title);
+      setDate(editingRecord.date);
+      setMileage(String(editingRecord.mileage));
+      setCost(editingRecord.cost > 0 ? String(editingRecord.cost) : '');
+      setNotes(editingRecord.notes ?? '');
+      setAttachments(editingRecord.attachments ?? []);
+      setShopName(editingRecord.shopName ?? '');
+      return;
+    }
     const initialVehicle = data.vehicles.find((item) => item.id === (initialPlan?.vehicleId ?? modal.vehicleId)) ?? selectedVehicle ?? data.vehicles[0];
     setVehicleId(initialVehicle?.id ?? '');
     setPlanId(initialPlan?.id);
@@ -291,13 +309,24 @@ export function RecordForm() {
     setMileage(String(initialVehicle?.mileage ?? 0));
     setCost('');
     setNotes(initialPlan?.notes ?? '');
-  }, [visible, initialPlan, modal, selectedVehicle, data.vehicles]);
+    setAttachments([]);
+    setShopName('');
+  }, [visible, editingRecord, initialPlan, modal, selectedVehicle, data.vehicles]);
 
   const choosePlan = (id?: string) => {
     setPlanId(id);
     const chosen = data.plans.find((item) => item.id === id);
     if (chosen) setTitle(chosen.title);
     else setTitle('');
+  };
+
+  const addAttachments = async () => {
+    try {
+      const uris = await pickInvoiceImages();
+      if (uris.length > 0) setAttachments((current) => [...current, ...uris].slice(0, 6));
+    } catch (error) {
+      Alert.alert('پیوست فاکتور', error instanceof Error ? error.message : 'انتخاب عکس ممکن نشد.');
+    }
   };
 
   const save = () => {
@@ -312,7 +341,19 @@ export function RecordForm() {
       return;
     }
 
-    if (planId && plan) {
+    if (editingRecord) {
+      updateRecord(editingRecord.id, {
+        vehicleId,
+        planId,
+        title: title.trim(),
+        date,
+        mileage: parsedMileage,
+        cost: parsedCost,
+        notes: notes.trim() || undefined,
+        attachments,
+        shopName: shopName.trim() || undefined,
+      });
+    } else if (planId && plan) {
       completePlan(planId, { date, mileage: parsedMileage, cost: parsedCost, notes: notes.trim() || undefined });
     } else {
       addRecord({
@@ -322,6 +363,8 @@ export function RecordForm() {
         mileage: parsedMileage,
         cost: parsedCost,
         notes: notes.trim() || undefined,
+        attachments,
+        shopName: shopName.trim() || undefined,
       });
     }
     closeModal();
@@ -330,10 +373,10 @@ export function RecordForm() {
   return (
     <ModalSheet
       visible={visible}
-      title="ثبت سرویس انجام‌شده"
-      subtitle="با ثبت سرویس، موعد بعدی به‌صورت خودکار جلو می‌رود"
+      title={editingRecord ? 'ویرایش سابقه' : 'ثبت سرویس انجام‌شده'}
+      subtitle={editingRecord ? 'با ذخیره، موعد یادآور از روی جدیدترین سابقه تنظیم می‌شود' : 'با ثبت سرویس، موعد بعدی به‌صورت خودکار جلو می‌رود'}
       onClose={closeModal}
-      footer={<Button title="ثبت در سوابق" icon="check-circle-outline" variant="brand" size="lg" onPress={save} />}
+      footer={<Button title={editingRecord ? 'ذخیره تغییرات' : 'ثبت در سوابق'} icon={editingRecord ? 'content-save-outline' : 'check-circle-outline'} variant="brand" size="lg" onPress={save} />}
     >
       <VehicleChoices value={vehicleId} onChange={(id) => { setVehicleId(id); setPlanId(undefined); setTitle(''); }} />
 
@@ -359,6 +402,10 @@ export function RecordForm() {
         </View>
       )}
 
+      <Field label="تعمیرگاه" hint="اختیاری">
+        <Input value={shopName} onChangeText={setShopName} placeholder="نام تعمیرگاه" maxLength={60} />
+      </Field>
+
       <Field label="تاریخ انجام">
         <JalaliDateField value={date} onChange={setDate} />
       </Field>
@@ -372,6 +419,24 @@ export function RecordForm() {
       </Row>
       <Field label="یادداشت" hint="اختیاری">
         <Input value={notes} onChangeText={setNotes} placeholder="قطعه، تعمیرگاه یا توضیحات" multiline maxLength={240} style={styles.multiline} />
+      </Field>
+      <Field label="پیوست فاکتور" hint="تا ۶ عکس؛ برای سابقه و خروجی PDF">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.attachmentsRow}>
+          {attachments.map((uri) => (
+            <View key={uri} style={styles.attachmentThumb}>
+              <Image source={{ uri }} style={styles.attachmentImage} />
+              <Pressable onPress={() => setAttachments((current) => current.filter((item) => item !== uri))} style={styles.attachmentRemove}>
+                <Icon name="close" size={13} color="#fff" />
+              </Pressable>
+            </View>
+          ))}
+          {attachments.length < 6 ? (
+            <Pressable onPress={() => void addAttachments()} style={styles.attachmentAdd}>
+              <Icon name="camera-plus-outline" size={22} color={colors.brand} />
+              <AppText bold color={colors.brand} size={11}>افزودن</AppText>
+            </Pressable>
+          ) : null}
+        </ScrollView>
       </Field>
       {vehicle && parseLocalizedNumber(mileage) > vehicle.mileage ? (
         <View style={styles.infoBox}>
@@ -468,6 +533,44 @@ const styles = StyleSheet.create({
     minHeight: 86,
     textAlignVertical: 'top',
     paddingTop: 12,
+  },
+  attachmentsRow: {
+    gap: 9,
+    paddingVertical: 2,
+    paddingLeft: 4,
+  },
+  attachmentThumb: {
+    width: 72,
+    height: 72,
+    borderRadius: 14,
+    overflow: 'hidden',
+    backgroundColor: colors.secondary,
+  },
+  attachmentImage: {
+    width: '100%',
+    height: '100%',
+  },
+  attachmentRemove: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: 'rgba(0,0,0,0.65)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  attachmentAdd: {
+    width: 72,
+    height: 72,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.brand,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
   },
   infoBox: {
     flexDirection: 'row-reverse',

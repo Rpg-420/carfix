@@ -7,6 +7,7 @@ export type Vehicle = {
   mileageUpdatedAt: string;
   createdAt: string;
   color?: string;
+  vin?: string;
 };
 
 export type ServicePlan = {
@@ -22,6 +23,8 @@ export type ServicePlan = {
   reminderKmBefore: number;
   notes?: string;
   createdAt: string;
+  baselineLastServiceDate?: string;
+  baselineLastServiceMileage?: number;
 };
 
 export type ServiceRecord = {
@@ -33,6 +36,11 @@ export type ServiceRecord = {
   mileage: number;
   cost: number;
   notes?: string;
+  attachments?: string[];
+  shopName?: string;
+  source?: 'owner' | 'shop' | 'obd';
+  previousLastServiceDate?: string;
+  previousLastServiceMileage?: number;
   createdAt: string;
 };
 
@@ -40,6 +48,9 @@ export type AppSettings = {
   notificationsEnabled: boolean;
   defaultReminderDays: number;
   defaultReminderKm: number;
+  webdavUrl?: string;
+  webdavUsername?: string;
+  webdavAutoSync?: boolean;
 };
 
 export type AppData = {

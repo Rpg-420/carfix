@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
-import { Alert, Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Image, Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
-import { AppText, Button, Card, Icon, Row, SectionHeader, type IconName } from '../components/ui';
+import { AppText, Button, Card, Icon, Input, Row, SectionHeader, type IconName } from '../components/ui';
 import { AppHeader, Screen } from '../components/domain';
+import { ShopCard } from '../components/ShopCard';
+import { ObdCard } from '../components/ObdCard';
 import { useApp } from '../state/AppContext';
 import { colors, radius, spacing } from '../theme';
 import { fa, faNumber } from '../lib/persian';
 import { createBackupPayload, parseBackupPayload } from '../lib/backup';
 import { todayISO } from '../lib/jalali';
+import { downloadBackupFromWebdav, getWebdavPassword, saveWebdavPassword, testWebdavConnection, uploadBackupToWebdav } from '../lib/webdav';
 
 export function SettingsScreen() {
   const {
@@ -21,6 +24,9 @@ export function SettingsScreen() {
     resetData,
   } = useApp();
   const [busy, setBusy] = useState(false);
+  const [webdavUrl, setWebdavUrl] = useState(data.settings.webdavUrl ?? '');
+  const [webdavUsername, setWebdavUsername] = useState(data.settings.webdavUsername ?? '');
+  const [webdavPassword, setWebdavPassword] = useState('');
 
   const exportBackup = async () => {
     try {
@@ -65,6 +71,61 @@ export function SettingsScreen() {
       );
     } catch (error) {
       Alert.alert('فایل نامعتبر', error instanceof Error ? error.message : 'خواندن فایل پشتیبان ممکن نشد.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const webdavConfig = async () => {
+    const url = webdavUrl.trim() || data.settings.webdavUrl || '';
+    const username = webdavUsername.trim() || data.settings.webdavUsername || '';
+    const password = webdavPassword || await getWebdavPassword();
+    if (!url || !username || !password) throw new Error('نشانی، نام کاربری و رمز WebDAV را وارد کنید.');
+    return { url, username, password };
+  };
+
+  const saveWebdav = async () => {
+    try {
+      setBusy(true);
+      if (webdavPassword) await saveWebdavPassword(webdavPassword);
+      const config = await webdavConfig();
+      await testWebdavConnection(config);
+      await updateSettings({ webdavUrl: config.url, webdavUsername: config.username });
+      setWebdavPassword('');
+      Alert.alert('WebDAV', 'اتصال برقرار شد و تنظیمات ذخیره شد.');
+    } catch (error) {
+      Alert.alert('WebDAV', error instanceof Error ? error.message : 'اتصال برقرار نشد.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const uploadCloud = async () => {
+    try {
+      setBusy(true);
+      await uploadBackupToWebdav(await webdavConfig(), data);
+      Alert.alert('WebDAV', 'نسخهٔ پشتیبان روی ابر ذخیره شد.');
+    } catch (error) {
+      Alert.alert('WebDAV', error instanceof Error ? error.message : 'ارسال ممکن نشد.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const downloadCloud = async () => {
+    try {
+      setBusy(true);
+      const imported = await downloadBackupFromWebdav(await webdavConfig());
+      Alert.alert(
+        'دریافت از WebDAV',
+        `این نسخه شامل ${fa(imported.vehicles.length)} خودرو، ${fa(imported.plans.length)} یادآور و ${fa(imported.records.length)} سابقه است. اطلاعات فعلی جایگزین شود؟`,
+        [
+          { text: 'انصراف', style: 'cancel' },
+          { text: 'بازیابی', style: 'destructive', onPress: () => replaceData(imported) },
+        ],
+      );
+    } catch (error) {
+      Alert.alert('WebDAV', error instanceof Error ? error.message : 'دریافت ممکن نشد.');
     } finally {
       setBusy(false);
     }
@@ -189,6 +250,58 @@ export function SettingsScreen() {
       </View>
 
       <View style={styles.section}>
+        <SectionHeader title="همگام‌سازی ابری (WebDAV)" />
+        <Card style={styles.cloudCard}>
+          <Row style={styles.backupInfo}>
+            <View style={[styles.settingIcon, { backgroundColor: colors.infoSoft }]}>
+              <Icon name="cloud-lock-outline" size={22} color={colors.info} />
+            </View>
+            <View style={styles.settingText}>
+              <AppText bold size={14}>پشتیبان روی سرور خودت</AppText>
+              <AppText muted size={11}>با Nextcloud، ownCloud یا هر WebDAV دیگر؛ رمز در حافظهٔ امن گوشی می‌ماند.</AppText>
+            </View>
+          </Row>
+          <Input value={webdavUrl} onChangeText={setWebdavUrl} placeholder="https://cloud.example.com/remote.php/dav/files/user/" autoCapitalize="none" autoCorrect={false} />
+          <Input value={webdavUsername} onChangeText={setWebdavUsername} placeholder="نام کاربری" autoCapitalize="none" autoCorrect={false} />
+          <Input value={webdavPassword} onChangeText={setWebdavPassword} placeholder={data.settings.webdavUrl ? 'رمز ذخیره شده؛ برای تغییر وارد کن' : 'رمز عبور'} secureTextEntry autoCapitalize="none" autoCorrect={false} />
+          <Button title="ذخیره و تست اتصال" icon="cloud-check-outline" variant="brand" onPress={() => void saveWebdav()} disabled={busy} />
+          <Row style={styles.backupActions}>
+            <Button title="ارسال به ابر" icon="cloud-upload-outline" variant="secondary" onPress={() => void uploadCloud()} disabled={busy} style={styles.backupButton} />
+            <Button title="دریافت از ابر" icon="cloud-download-outline" variant="secondary" onPress={() => void downloadCloud()} disabled={busy} style={styles.backupButton} />
+          </Row>
+          <Row style={styles.settingRow}>
+            <Row style={styles.settingMain}>
+              <View style={[styles.settingIcon, { backgroundColor: colors.brandSoft }]}>
+                <Icon name="cloud-sync-outline" size={21} color={colors.brand} />
+              </View>
+              <View style={styles.settingText}>
+                <AppText bold size={14}>همگام‌سازی خودکار</AppText>
+                <AppText muted size={11}>ارسال نسخه بعد از هر تغییر، با ۵ ثانیه تأخیر</AppText>
+              </View>
+            </Row>
+            <Switch
+              value={Boolean(data.settings.webdavAutoSync)}
+              onValueChange={(value) => {
+                if (value && !data.settings.webdavUrl) {
+                  Alert.alert('WebDAV', 'اول نشانی و نام کاربری را ذخیره و تست کن.');
+                  return;
+                }
+                void updateSettings({ webdavAutoSync: value });
+              }}
+              trackColor={{ false: colors.input, true: colors.brand }}
+              thumbColor={data.settings.webdavAutoSync ? colors.brandForeground : '#DDD'}
+            />
+          </Row>
+        </Card>
+      </View>
+
+      <View style={styles.section}>
+        <SectionHeader title="تعمیرگاه و OBD-II" />
+        <ShopCard />
+        <ObdCard />
+      </View>
+
+      <View style={styles.section}>
         <SectionHeader title="ابزارها" />
         <Card style={styles.listCard}>
           <ToolRow icon="flask-outline" title="دادهٔ نمونه" subtitle="دیدن اپ با یک خودرو و چند سرویس" onPress={confirmSample} />
@@ -198,9 +311,9 @@ export function SettingsScreen() {
       </View>
 
       <Card style={styles.aboutCard}>
-        <View style={styles.aboutLogo}><Icon name="car-wrench" size={27} color={colors.brandForeground} /></View>
+        <View style={styles.aboutLogo}><Image source={require('../../assets/logo.png')} style={styles.aboutLogoImage} /></View>
         <AppText bold size={18}>خودرویار</AppText>
-        <AppText muted size={12}>نسخهٔ ۱.۰.۰ • آفلاین و فارسی</AppText>
+        <AppText muted size={12}>نسخهٔ ۱.۱.۰ • آفلاین و فارسی</AppText>
         <AppText muted size={11} align="center" style={styles.aboutText}>
           رابط و تجربهٔ فارسی با الهام از VibeFarsi؛ تقویم شمسی، اعداد فارسی و چیدمان راست‌چین.
         </AppText>
@@ -354,6 +467,9 @@ const styles = StyleSheet.create({
     flex: 1,
     lineHeight: 22,
   },
+  cloudCard: {
+    gap: 12,
+  },
   backupCard: {
     gap: 16,
   },
@@ -383,10 +499,15 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 19,
-    backgroundColor: colors.brand,
+    backgroundColor: colors.secondary,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 5,
+    overflow: 'hidden',
+  },
+  aboutLogoImage: {
+    width: 54,
+    height: 54,
   },
   aboutText: {
     maxWidth: 290,

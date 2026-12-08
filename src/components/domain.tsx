@@ -1,11 +1,12 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, Badge, Card, Icon, IconButton, Progress, Row, type IconName } from './ui';
 import { colors, radius, spacing } from '../theme';
 import { useApp } from '../state/AppContext';
 import type { ServicePlan, ServiceRecord, Vehicle } from '../types';
 import { getPlanDueInfo } from '../lib/service';
+import { predictMileageDue } from '../lib/prediction';
 import { fa, faNumber, formatMileage, formatToman } from '../lib/persian';
 import { formatJalali, parseISODate, todayISO, toGregorian, toISODate, toJalali } from '../lib/jalali';
 
@@ -40,7 +41,7 @@ export function AppHeader({ title = 'خودرویار', subtitle = 'سرویس�
     <Row style={styles.appHeader}>
       <Row style={styles.brandWrap}>
         <View style={styles.logo}>
-          <Icon name="car-wrench" size={25} color={colors.brandForeground} />
+          <Image source={require('../../assets/logo.png')} style={styles.logoImage} />
         </View>
         <View style={styles.brandText}>
           <AppText bold size={21}>{title}</AppText>
@@ -132,6 +133,8 @@ export function PlanCard({ plan, vehicle, onComplete, onEdit, compact = false }:
 }) {
   const info = getPlanDueInfo(plan, vehicle);
   const meta = statusMeta(info.status);
+  const { data } = useApp();
+  const prediction = predictMileageDue(plan, vehicle, data.records);
   return (
     <Card style={[styles.planCard, compact && styles.planCardCompact]}>
       <Row style={styles.planHeader}>
@@ -172,6 +175,15 @@ export function PlanCard({ plan, vehicle, onComplete, onEdit, compact = false }:
         </Row>
       ) : null}
 
+      {!compact && prediction && info.kmLeft !== undefined && info.kmLeft > 0 ? (
+        <Row style={styles.predictionBox}>
+          <Icon name="chart-timeline-variant" size={16} color={colors.info} />
+          <AppText muted size={11}>
+            با رانندگی فعلی: حدود {fa(prediction.daysLeft)} روز دیگر ({formatJalali(parseISODate(prediction.date), { year: false })})
+          </AppText>
+        </Row>
+      ) : null}
+
       {(onComplete || onEdit) ? (
         <Row style={styles.planActions}>
           {onComplete ? <ButtonLike title="ثبت سرویس" icon="check" onPress={onComplete} primary /> : null}
@@ -191,7 +203,7 @@ function ButtonLike({ title, icon, onPress, primary }: { title: string; icon: Ic
   );
 }
 
-export function RecordCard({ record, vehicleName, onDelete }: { record: ServiceRecord; vehicleName?: string; onDelete?: () => void }) {
+export function RecordCard({ record, vehicleName, onDelete, onEdit }: { record: ServiceRecord; vehicleName?: string; onDelete?: () => void; onEdit?: () => void }) {
   return (
     <Card style={styles.recordCard}>
       <Row style={styles.recordHeader}>
@@ -204,7 +216,10 @@ export function RecordCard({ record, vehicleName, onDelete }: { record: ServiceR
             <AppText muted size={12}>{vehicleName ? `${vehicleName} • ` : ''}{formatJalali(parseISODate(record.date))}</AppText>
           </View>
         </Row>
-        {onDelete ? <IconButton name="trash-can-outline" onPress={onDelete} size={36} iconSize={18} color={colors.mutedForeground} background="transparent" accessibilityLabel="حذف سابقه" /> : null}
+        <Row style={styles.recordActions}>
+          {onEdit ? <IconButton name="pencil-outline" onPress={onEdit} size={36} iconSize={18} color={colors.mutedForeground} background="transparent" accessibilityLabel="ویرایش سابقه" /> : null}
+          {onDelete ? <IconButton name="trash-can-outline" onPress={onDelete} size={36} iconSize={18} color={colors.mutedForeground} background="transparent" accessibilityLabel="حذف سابقه" /> : null}
+        </Row>
       </Row>
       <Row style={styles.recordMeta}>
         <Row style={styles.recordMetaItem}>
@@ -216,6 +231,13 @@ export function RecordCard({ record, vehicleName, onDelete }: { record: ServiceR
         </AppText>
       </Row>
       {record.notes ? <AppText muted size={12} style={styles.recordNotes}>{record.notes}</AppText> : null}
+      {record.attachments && record.attachments.length > 0 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recordAttachments}>
+          {record.attachments.map((uri) => (
+            <Image key={uri} source={{ uri }} style={styles.recordAttachmentImage} />
+          ))}
+        </ScrollView>
+      ) : null}
     </Card>
   );
 }
@@ -225,6 +247,13 @@ export function currentJalaliMonthRange(now = new Date()) {
   const start = toISODate(toGregorian(j.jy, j.jm, 1));
   const nextMonth = j.jm === 12 ? toGregorian(j.jy + 1, 1, 1) : toGregorian(j.jy, j.jm + 1, 1);
   return { start, end: toISODate(nextMonth) };
+}
+
+export function currentJalaliYearRange(now = new Date()) {
+  const j = toJalali(now);
+  const start = toISODate(toGregorian(j.jy, 1, 1));
+  const end = toISODate(toGregorian(j.jy + 1, 1, 1));
+  return { start, end };
 }
 
 export function isToday(iso: string) {
@@ -254,10 +283,14 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 16,
-    backgroundColor: colors.brand,
+    backgroundColor: colors.secondary,
     alignItems: 'center',
     justifyContent: 'center',
-    transform: [{ rotate: '-3deg' }],
+    overflow: 'hidden',
+  },
+  logoImage: {
+    width: 46,
+    height: 46,
   },
   vehicleSelector: {
     gap: 8,
@@ -331,6 +364,13 @@ const styles = StyleSheet.create({
   planDateItem: {
     gap: 5,
   },
+  predictionBox: {
+    gap: 7,
+    backgroundColor: colors.infoSoft,
+    borderRadius: radius.field,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+  },
   planActions: {
     gap: 9,
     borderTopWidth: 1,
@@ -387,5 +427,19 @@ const styles = StyleSheet.create({
   recordNotes: {
     paddingRight: 52,
     lineHeight: 23,
+  },
+  recordAttachments: {
+    gap: 8,
+    paddingRight: 52,
+  },
+  recordAttachmentImage: {
+    width: 64,
+    height: 64,
+    borderRadius: 12,
+    backgroundColor: colors.secondary,
+  },
+  recordActions: {
+    flexDirection: 'row-reverse',
+    gap: 2,
   },
 });

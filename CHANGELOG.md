@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.1.0 — 2026-12-08
+
+### New
+- Edit service records; deleting a record restores the plan's previous baseline
+- Attach invoice photos to records and show them in history/PDF
+- Search and filter history by text, month, year and attachments
+- PDF and CSV export for service history
+- Predict mileage-based due date from average daily driving
+- WebDAV cloud backup/restore with optional auto-sync
+- Local repair-shop panel over Wi-Fi for adding records from a browser
+- OBD-II / ELM327 Wi-Fi connection: VIN, DTCs, RPM and speed
+- New custom app icon and logo
+
+### Quality
+- Added unit tests for record baseline recomputation, report generation, WebDAV round-trip, shop panel HTTP and OBD parsing
+- TypeScript strict typecheck
+
 ## v1.0.0 — 2026-12-08
 
 First public release of **Khodroyar (خودرویار)**.

@@ -137,6 +137,12 @@ export function daysBetween(fromISO: string, toISO: string): number {
   return Math.round((toUTC - fromUTC) / 86400000);
 }
 
+export function addDaysISO(iso: string, days: number): string {
+  const date = parseISODate(iso);
+  date.setDate(date.getDate() + days);
+  return toISODate(date);
+}
+
 export function addJalaliMonths(iso: string, months: number): string {
   const { jy, jm, jd } = toJalali(parseISODate(iso));
   const monthIndex = jy * 12 + (jm - 1) + months;

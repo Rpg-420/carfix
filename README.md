@@ -8,8 +8,8 @@
 
 ## دانلود
 
-- **اندروید (APK):** از [آخرین Release](https://github.com/Rpg-420/carfix/releases/latest) فایل `khodroyar-v1.0.0.apk` را دانلود و نصب کنید.
-- **Play Console (AAB):** فایل `khodroyar-v1.0.0.aab` asset همان Release است.
+- **اندروید (APK):** از [آخرین Release](https://github.com/Rpg-420/carfix/releases/latest) فایل `khodroyar-v1.1.0.apk` را دانلود و نصب کنید.
+- **Play Console (AAB):** فایل `khodroyar-v1.1.0.aab` asset همان Release است.
 - سورس و تغییرات: [CHANGELOG.md](CHANGELOG.md)
 
 ## وضعیت این نسخه
@@ -26,6 +26,11 @@
 - تقویم شمسی، اعداد فارسی، تومان و رابط RTL با فونت ایران‌سنس
 - ذخیره‌سازی محلی و خروجی/بازیابی JSON
 - دادهٔ نمونه برای آشنایی سریع
+- ویرایش سابقه با بازگردانی درست موعد و پیوست عکس فاکتور
+- جست‌وجو/فیلتر سوابق و خروجی PDF/CSV
+- پیش‌بینی موعد کیلومتری از روی میانگین رانندگی
+- پشتیبان ابری WebDAV با همگام‌سازی اختیاری
+- پنل محلی تعمیرگاه و اتصال OBD-II/ELM327 وای‌فای
 
 ## اجرا روی سیستم
 
@@ -46,7 +51,7 @@ npm run android
 ## تست و بررسی
 
 ```bash
-npm test          # 22 تست منطق تقویم، اعداد، سرویس و پشتیبان
+npm test          # 40 تست منطق تقویم، اعداد، سرویس، سابقه، گزارش، WebDAV و OBD
 npm run typecheck # TypeScript strict
 ```
 

@@ -108,6 +108,8 @@ export function completeServicePlan(
     cost: input.cost,
     notes: input.notes,
     createdAt: input.now ?? input.date,
+    previousLastServiceDate: plan.lastServiceDate,
+    previousLastServiceMileage: plan.lastServiceMileage,
   };
 
   return {
@@ -116,6 +118,8 @@ export function completeServicePlan(
       ...plan,
       lastServiceDate: input.date,
       lastServiceMileage: input.mileage,
+      baselineLastServiceDate: plan.baselineLastServiceDate ?? plan.lastServiceDate,
+      baselineLastServiceMileage: plan.baselineLastServiceMileage ?? plan.lastServiceMileage,
     },
     vehicle: {
       ...vehicle,

@@ -143,7 +143,11 @@ export function DashboardScreen({ onOpenSettings, onOpenServices, onOpenHistory 
         <SectionHeader title="آخرین سوابق" action={records.length ? 'مشاهده همه' : undefined} onAction={onOpenHistory} />
         {records.length > 0 ? (
           [...records].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 2).map((record) => (
-            <RecordCard key={record.id} record={record} />
+            <RecordCard
+                  key={record.id}
+                  record={record}
+                  onEdit={() => openRecordModal({ recordId: record.id })}
+                />
           ))
         ) : (
           <Card style={styles.emptyRecords}>
