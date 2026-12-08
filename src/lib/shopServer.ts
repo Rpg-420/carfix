@@ -39,9 +39,9 @@ export async function startShopServer(options: ShopServerOptions): Promise<ShopS
 
   const port = await new Promise<number>((resolve, reject) => {
     server.on('error', (error) => reject(error));
-    server.listen({ port: 0, host: '0.0.0.0' }, () => {
+    server.listen({ port: 8765, host: '0.0.0.0' }, () => {
       const address = server.address();
-      resolve(address && typeof address === 'object' ? address.port : 0);
+      resolve(address && typeof address === 'object' && address.port ? address.port : 8765);
     });
   });
 
