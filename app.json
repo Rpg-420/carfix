@@ -1,0 +1,64 @@
+{
+  "expo": {
+    "name": "خودرویار",
+    "slug": "khodroyar",
+    "scheme": "khodroyar",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ir.khodroyar.app"
+    },
+    "android": {
+      "package": "ir.khodroyar.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#0F0F11",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "POST_NOTIFICATIONS",
+        "RECEIVE_BOOT_COMPLETED"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "./plugins/withAndroidCmakeFix",
+      "./plugins/withAndroidReleaseSigning",
+      "expo-sharing",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/IRANSans-Regular.ttf",
+            "./assets/fonts/IRANSans-Bold.ttf"
+          ]
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 230,
+          "resizeMode": "contain",
+          "backgroundColor": "#0F0F11"
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#F4A62A",
+          "defaultChannel": "service-reminders"
+        }
+      ]
+    ]
+  }
+}
