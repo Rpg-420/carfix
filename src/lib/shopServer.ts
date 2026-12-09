@@ -29,8 +29,7 @@ export async function startShopServer(options: ShopServerOptions): Promise<ShopS
         result = httpResponse('500 Internal Server Error', shopPage('خطا', '<h1>خطای داخلی</h1>'));
       }
       if (result) {
-        socket.write(result);
-        socket.end();
+        socket.write(result, undefined, () => socket.end());
         buffer = '';
       }
     });

@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.1 — 2026-12-08
+
+- Fixed the local repair-shop panel so POST responses are flushed before closing the connection
+- Allowed HTTP WebDAV servers on trusted local networks via `expo-build-properties`
+- Verified on a physical Android phone: records, attachments, PDF/CSV export, WebDAV, shop panel and OBD-II
+
 ## v1.1.0 — 2026-12-08
 
 ### New
