@@ -7,6 +7,9 @@ not committed. Two local config plugins keep the native build reproducible:
 - `withAndroidReleaseSigning`: injects a release signing config from local
   credentials.
 
+`npm install` also runs `patch-package` and applies `patches/` (the Bluetooth
+Classic library needs `BuildConfig` enabled on modern AGP versions).
+
 ## 1. Create a signing key (once)
 
 Keep the keystore and passwords outside git. The default location is
