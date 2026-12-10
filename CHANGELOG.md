@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.0 — 2026-12-09
+
+- Added Bluetooth Classic ELM327 support (Android SPP) alongside Wi-Fi OBD-II
+- Added bonded-device picker, Bluetooth permission flow and adapter settings shortcut
+- Shared ELM327 protocol session between Wi-Fi and Bluetooth transports
+
 ## v1.1.1 — 2026-12-08
 
 - Fixed the local repair-shop panel so POST responses are flushed before closing the connection

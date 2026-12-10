@@ -1,22 +1,29 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
+import { type BluetoothDevice } from 'react-native-bluetooth-classic';
 import { AppText, Button, Card, Icon, Input, Row } from './ui';
 import { useApp } from '../state/AppContext';
+import { Elm327Base } from '../lib/elm327Base';
 import { Elm327Client } from '../lib/obdClient';
+import { BluetoothElm327Client } from '../lib/bluetoothObdClient';
+import { ensureBluetoothPermissions, ensureBluetoothReady, openAppSettings, openBluetoothSettings } from '../lib/bluetooth';
 import { colors, radius } from '../theme';
 import { fa, faNumber } from '../lib/persian';
 
 export function ObdCard() {
   const { selectedVehicle, updateVehicle } = useApp();
+  const [mode, setMode] = useState<'wifi' | 'bluetooth'>('wifi');
   const [host, setHost] = useState('192.168.0.10');
   const [port, setPort] = useState('35000');
+  const [devices, setDevices] = useState<BluetoothDevice[]>([]);
+  const [selectedAddress, setSelectedAddress] = useState('');
   const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState(false);
   const [vin, setVin] = useState<string>();
   const [dtcs, setDtcs] = useState<string[]>([]);
   const [rpm, setRpm] = useState<number>();
   const [speed, setSpeed] = useState<number>();
-  const clientRef = useRef<Elm327Client | null>(null);
+  const clientRef = useRef<Elm327Base | null>(null);
 
   useEffect(() => () => clientRef.current?.disconnect(), []);
 
@@ -28,10 +35,51 @@ export function ObdCard() {
     setSpeed(undefined);
   };
 
-  const connect = async () => {
-    const client = new Elm327Client(host.trim(), Number(port) || 35000);
+  const loadDevices = async () => {
     try {
       setBusy(true);
+      const granted = await ensureBluetoothPermissions();
+      if (!granted) {
+        Alert.alert('اجازهٔ بلوتوث', 'برای دیدن دستگاه‌های ELM327، اجازهٔ بلوتوث را بده.', [
+          { text: 'تنظیمات', onPress: openAppSettings },
+          { text: 'باشه', style: 'cancel' },
+        ]);
+        return;
+      }
+      await ensureBluetoothReady();
+      const bonded = await BluetoothElm327Client.bondedDevices();
+      setDevices(bonded);
+      if (bonded.length === 0) {
+        Alert.alert('OBD-II', 'دستگاه pair شده‌ای پیدا نشد. اول ELM327 را در تنظیمات بلوتوث pair کن.');
+      }
+    } catch (error) {
+      Alert.alert('بلوتوث', error instanceof Error ? error.message : 'خواندن دستگاه‌های بلوتوث ممکن نشد.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const connect = async () => {
+    if (mode === 'bluetooth' && !selectedAddress) {
+      Alert.alert('OBD-II', 'اول یک دستگاه بلوتوثی را از فهرست انتخاب کن.');
+      return;
+    }
+    const client: Elm327Base = mode === 'wifi'
+      ? new Elm327Client(host.trim(), Number(port) || 35000)
+      : new BluetoothElm327Client(selectedAddress);
+    try {
+      setBusy(true);
+      if (mode === 'bluetooth') {
+        const granted = await ensureBluetoothPermissions();
+        if (!granted) {
+          Alert.alert('اجازهٔ بلوتوث', 'برای اتصال به ELM327، اجازهٔ بلوتوث را بده.', [
+            { text: 'تنظیمات', onPress: openAppSettings },
+            { text: 'باشه', style: 'cancel' },
+          ]);
+          return;
+        }
+        await ensureBluetoothReady();
+      }
       await client.connect();
       await client.initialize();
       clientRef.current = client;
@@ -42,7 +90,12 @@ export function ObdCard() {
       setSpeed(await client.readSpeed().catch(() => undefined));
     } catch {
       client.disconnect();
-      Alert.alert('OBD-II', 'اتصال برقرار نشد. به وای‌فای ELM327 وصل باش و نشانی/پورت را بررسی کن.');
+      Alert.alert(
+        'OBD-II',
+        mode === 'wifi'
+          ? 'اتصال برقرار نشد. به وای‌فای ELM327 وصل باش و نشانی/پورت را بررسی کن.'
+          : 'اتصال بلوتوث برقرار نشد. ELM327 را pair کن و نزدیک دستگاه باش.',
+      );
     } finally {
       setBusy(false);
     }
@@ -70,13 +123,41 @@ export function ObdCard() {
         <View style={styles.icon}><Icon name="car-connected" size={23} color={colors.info} /></View>
         <View style={styles.headerText}>
           <AppText bold size={15}>اتصال OBD-II</AppText>
-          <AppText muted size={11}>ELM327 وای‌فای؛ خواندن VIN، خطاها و دادهٔ زنده</AppText>
-        </View>
+          <AppText muted size={11}>ELM327 وای‌فای و بلوتوث؛ خواندن VIN، خطاها و دادهٔ زنده</AppText>
+      </View>
       </Row>
-      <Row style={styles.connectionRow}>
-        <Input value={host} onChangeText={setHost} placeholder="192.168.0.10" autoCapitalize="none" autoCorrect={false} style={styles.hostInput} />
-        <Input value={port} onChangeText={setPort} placeholder="35000" keyboardType="number-pad" style={styles.portInput} />
-      </Row>
+      {!connected ? (
+        <>
+          <Row style={styles.modeRow}>
+            <Button title="وای‌فای" icon="wifi" variant={mode === 'wifi' ? 'brand' : 'secondary'} onPress={() => setMode('wifi')} disabled={busy} style={styles.action} />
+            <Button title="بلوتوث" icon="bluetooth" variant={mode === 'bluetooth' ? 'brand' : 'secondary'} onPress={() => setMode('bluetooth')} disabled={busy} style={styles.action} />
+          </Row>
+          {mode === 'wifi' ? (
+            <Row style={styles.connectionRow}>
+              <Input value={host} onChangeText={setHost} placeholder="192.168.0.10" autoCapitalize="none" autoCorrect={false} style={styles.hostInput} />
+              <Input value={port} onChangeText={setPort} placeholder="35000" keyboardType="number-pad" style={styles.portInput} />
+            </Row>
+          ) : (
+            <View style={styles.bluetoothBox}>
+              <Row style={styles.connectionRow}>
+                <Button title="فهرست pair شده‌ها" icon="bluetooth-connect" variant="secondary" onPress={() => void loadDevices()} disabled={busy} style={styles.action} />
+                <Button title="تنظیمات بلوتوث" icon="bluetooth-settings" variant="secondary" onPress={openBluetoothSettings} disabled={busy} style={styles.action} />
+              </Row>
+              {devices.map((device) => (
+                <Button
+                  key={device.address}
+                  title={`${device.name || 'ELM327'} · ${device.address}`}
+                  icon="bluetooth"
+                  variant={selectedAddress === device.address ? 'brand' : 'secondary'}
+                  onPress={() => setSelectedAddress(device.address)}
+                  disabled={busy}
+                />
+              ))}
+              <AppText muted size={11}>اول ELM327 را در تنظیمات بلوتوث pair کن؛ بعد فهرست را بگیر و دستگاه را انتخاب کن.</AppText>
+            </View>
+          )}
+        </>
+      ) : null}
       {connected ? (
         <>
           <Row style={styles.statsRow}>
@@ -120,6 +201,12 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   connectionRow: {
+    gap: 8,
+  },
+  modeRow: {
+    gap: 8,
+  },
+  bluetoothBox: {
     gap: 8,
   },
   hostInput: {

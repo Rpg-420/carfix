@@ -8,13 +8,13 @@
 
 ## دانلود
 
-- **اندروید (APK):** از [آخرین Release](https://github.com/Rpg-420/carfix/releases/latest) فایل `khodroyar-v1.1.1.apk` را دانلود و نصب کنید.
-- **Play Console (AAB):** فایل `khodroyar-v1.1.1.aab` asset همان Release است.
+- **اندروید (APK):** از [آخرین Release](https://github.com/Rpg-420/carfix/releases/latest) فایل `khodroyar-v1.2.0.apk` را دانلود و نصب کنید.
+- **Play Console (AAB):** فایل `khodroyar-v1.2.0.aab` asset همان Release است.
 - سورس و تغییرات: [CHANGELOG.md](CHANGELOG.md)
 
 ## وضعیت این نسخه
 
-نسخهٔ ۱.۱.۱ یک MVP کامل و قابل‌استفاده است:
+نسخهٔ ۱.۲.۰ یک MVP کامل و قابل‌استفاده است:
 
 - چند خودرو با نام، مدل، پلاک و کیلومترشمار
 - یادآور سرویس با بازهٔ کیلومتر، بازهٔ ماه، تاریخ و کیلومتر آخرین سرویس
@@ -30,7 +30,7 @@
 - جست‌وجو/فیلتر سوابق و خروجی PDF/CSV
 - پیش‌بینی موعد کیلومتری از روی میانگین رانندگی
 - پشتیبان ابری WebDAV (HTTP/HTTPS) با همگام‌سازی اختیاری
-- پنل محلی تعمیرگاه و اتصال OBD-II/ELM327 وای‌فای
+- پنل محلی تعمیرگاه و اتصال OBD-II/ELM327 وای‌فای و بلوتوث
 
 ## اجرا روی سیستم
 
@@ -51,13 +51,17 @@ npm run android
 ## تست و بررسی
 
 ```bash
-npm test          # 40 تست منطق تقویم، اعداد، سرویس، سابقه، گزارش، WebDAV و OBD
+npm test          # 41 تست منطق تقویم، اعداد، سرویس، سابقه، گزارش، WebDAV و OBD
 npm run typecheck # TypeScript strict
 ```
 
 ## ساخت APK
 
 برای بیلد عمومی و امضاشده، ابتدا `.secrets/keystore.properties` را بسازید؛ مراحل کامل در [`docs/RELEASE.md`](docs/RELEASE.md) آمده است.
+
+راهنمای اتصال OBD-II وای‌فای و بلوتوث: [`docs/OBD_FA.md`](docs/OBD_FA.md)
+
+سرویس‌های رایگان/بدون کارت برای WebDAV: [`docs/FREE_SERVICES_FA.md`](docs/FREE_SERVICES_FA.md)
 
 ```bash
 npx expo prebuild --platform android --clean --non-interactive

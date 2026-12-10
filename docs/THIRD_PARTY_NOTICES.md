@@ -33,3 +33,7 @@ SOFTWARE.
 ## Fonts
 
 IRANSans font files are included in the VibeFarsi repository and are used here for the application UI. Review the font's own distribution terms before publishing the app in a public app store.
+
+## Bluetooth Classic
+
+`react-native-bluetooth-classic` (MIT) is used for ELM327 Bluetooth SPP connections. Source: https://github.com/kenjdavidson/react-native-bluetooth-classic

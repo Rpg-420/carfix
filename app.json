@@ -3,7 +3,7 @@
     "name": "خودرویار",
     "slug": "khodroyar",
     "scheme": "khodroyar",
-    "version": "1.1.1",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -11,12 +11,14 @@
       "supportsTablet": true,
       "bundleIdentifier": "ir.khodroyar.app",
       "infoPlist": {
-        "NSLocalNetworkUsageDescription": "برای پنل تعمیرگاه و اتصال به ELM327 روی شبکهٔ محلی"
+        "NSLocalNetworkUsageDescription": "برای پنل تعمیرگاه و اتصال به ELM327 روی شبکهٔ محلی",
+        "NSBluetoothAlwaysUsageDescription": "برای اتصال به ELM327 بلوتوثی",
+        "NSBluetoothPeripheralUsageDescription": "برای اتصال به ELM327 بلوتوثی"
       }
     },
     "android": {
       "package": "ir.khodroyar.app",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#0F0F11",
         "foregroundImage": "./assets/android-icon-foreground.png",
